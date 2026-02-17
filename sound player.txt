@@ -1,0 +1,145 @@
+from tkinter import *
+from tkinter import filedialog
+import pygame.mixer as mixer  # pip install pygame
+import os
+
+
+def login():
+    name = "rahul"
+    password = "nair"
+    if name == "rahul" and password == "nair":
+        pause_btn.config(state=NORMAL)
+        play_btn.config(state=NORMAL)
+        load_btn.config(state=NORMAL)
+        stop_btn.config(state=NORMAL)
+        resume_btn.config(state=NORMAL)
+        playlist.config(state=NORMAL)
+    return 0
+
+
+def play_song(song_name: StringVar, songs_list: Listbox, status: StringVar):
+    song_name.set(songs_list.get(ACTIVE))
+
+    mixer.music.load(songs_list.get(ACTIVE))
+    mixer.music.play()
+
+    status.set("Song PLAYING")
+    update_progress()  # Start updating progress bar
+
+
+def stop_song(status: StringVar):
+    mixer.music.stop()
+    status.set("Song STOPPED")
+    progress_bar.set(0)  # Reset progress bar
+    #time_label.config(text="00:00 / --:--")
+
+
+def load(listbox):
+    os.chdir(filedialog.askdirectory(title='Open a songs directory'))
+    tracks = os.listdir()
+
+    for track in tracks:
+        listbox.insert(END, track)
+
+
+def pause_song(status: StringVar):
+    mixer.music.pause()
+    status.set("Song PAUSED")
+
+
+def resume_song(status: StringVar):
+    mixer.music.unpause()
+    status.set("Song RESUMED")
+
+
+def update_progress():
+    if mixer.music.get_busy():
+        # Get current position in milliseconds
+        current_time = mixer.music.get_pos() / 1000  # Convert to seconds
+
+        # Format time as MM:SS
+        mins = int(current_time // 60)
+        secs = int(current_time % 60)
+        current_time_str = f"{mins:02d}:{secs:02d}"
+
+        # Update progress bar and time label
+        progress_bar.set(current_time)
+        time_label.config(text=f"{current_time_str} / --:--")
+
+        # Update every 100ms
+        root.after(100, update_progress)
+
+
+mixer.init()
+
+root = Tk()
+root.geometry('700x270')  # Increased height for progress bar
+root.title('Sound Player')
+root.resizable(0, 0)
+
+sound_frame = LabelFrame(root, text='Current track', bg='LightBlue', width=400, height=80)
+sound_frame.place(x=0, y=0)
+
+button_frame = LabelFrame(root, text='Control Buttons', bg='Turquoise', width=400, height=120)
+button_frame.place(y=80)
+
+listbox_frame = LabelFrame(root, text='Playlist', bg='RoyalBlue')
+listbox_frame.place(x=400, y=0, height=200, width=300)
+
+# Progress bar frame
+progress_frame = LabelFrame(root, text='Progress', bg='LightGreen', width=400, height=70)
+progress_frame.place(x=0, y=200)
+
+current_sound = StringVar(root, value='<Not selected>')
+sound_status = StringVar(root, value='<Not Available>')
+
+playlist = Listbox(listbox_frame, font=('Helvetica', 11), selectbackground='Gold')
+scroll_bar = Scrollbar(listbox_frame, orient=VERTICAL)
+scroll_bar.pack(side=RIGHT, fill=BOTH)
+playlist.config(yscrollcommand=scroll_bar.set)
+scroll_bar.config(command=playlist.yview)
+playlist.pack(fill=BOTH, padx=5, pady=5)
+playlist.config(state=DISABLED)
+
+# Progress bar
+progress_bar = Scale(progress_frame, from_=0, to=100, orient=HORIZONTAL,
+                     length=380, showvalue=FALSE, sliderlength=15)
+progress_bar.place(x=10, y=10)
+
+Label(sound_frame, text='CURRENTLY PLAYING:', bg='LightBlue', font=('Times', 10, 'bold')).place(x=5, y=20)
+
+song_lbl = Label(sound_frame, textvariable=current_sound, bg='Goldenrod', font=("Times", 12), width=25)
+song_lbl.place(x=150, y=20)
+
+pause_btn = Button(button_frame, text='Pause', bg='Aqua', font=("Georgia", 13), width=7,
+                   command=lambda: pause_song(sound_status))
+pause_btn.config(state=DISABLED)
+pause_btn.place(x=15, y=10)
+
+stop_btn = Button(button_frame, text='Stop', bg='Aqua', font=("Georgia", 13), width=7,
+                  command=lambda: stop_song(sound_status))
+stop_btn.config(state=DISABLED)
+stop_btn.place(x=105, y=10)
+
+play_btn = Button(button_frame, text='Play', bg='Aqua', font=("Georgia", 13), width=7,
+                  command=lambda: play_song(current_sound, playlist, sound_status))
+play_btn.config(state=DISABLED)
+play_btn.place(x=195, y=10)
+
+resume_btn = Button(button_frame, text='Resume', bg='Aqua', font=("Georgia", 13), width=7,
+                    command=lambda: resume_song(sound_status))
+resume_btn.config(state=DISABLED)
+resume_btn.place(x=285, y=10)
+
+load_btn = Button(button_frame, text='Load Directory', bg='Aqua', font=("Georgia", 13), width=35,
+                  command=lambda: load(playlist))
+load_btn.config(state=DISABLED)
+load_btn.place(x=10, y=55)
+
+Label(root, textvariable=sound_status, bg='SteelBlue', font=('Times', 9), justify=LEFT).pack(side=BOTTOM, fill=X)
+
+load_btn1 = Button(sound_frame, text='LOGIN', bg='Aqua', font=("Georgia", 13), command=login)
+load_btn1.place(x=0, y=0)
+
+root.update()
+root.mainloop()
